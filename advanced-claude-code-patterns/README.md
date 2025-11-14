@@ -261,11 +261,90 @@ claude-code-advanced-patterns/
   cd anthropic-on-aws/advanced-claude-code-patterns
   ```
 - [ ] Install Claude Code (see installation instructions below)
+- [ ] Install Advanced Patterns (agents, commands, hooks)
 - [ ] Choose a [project template](templates/) that matches your stack
-- [ ] Copy relevant [agents](.claude/agents/) to your project
-- [ ] Set up [hooks](hooks/) for automation
 - [ ] Read [best practices](docs/best-practices.md)
 - [ ] Join the community for support
+
+## ⚡ Quick Install Advanced Patterns
+
+### Prerequisites
+Make sure Claude Code is installed first (see [Installing Claude Code](#-installing-claude-code) below).
+
+### Option 1: Intelligent Installer (Recommended)
+
+The intelligent installer automatically detects existing installations, creates backups, and updates only changed files:
+
+```bash
+# From the repository root
+./install.sh
+```
+
+**What it does:**
+- ✅ Detects existing installations
+- ✅ Creates automatic backups to `~/.claude/backups/`
+- ✅ Updates only modified files (incremental)
+- ✅ Verifies installation integrity
+- ✅ Shows usage examples
+
+**Options:**
+```bash
+./install.sh              # Install or update intelligently
+./install.sh --rollback   # Restore from latest backup
+./install.sh --uninstall  # Remove (creates backup)
+./install.sh --help       # Show all options
+```
+
+### Option 2: Manual Install
+
+Install specific components as needed:
+
+```bash
+# Install everything globally (recommended)
+rsync -av agents/ ~/.claude/agents/
+rsync -av commands/ ~/.claude/commands/
+rsync -av hooks/ ~/.claude/hooks/
+
+# Or install selectively
+cp agents/security-reviewer.md ~/.claude/agents/
+cp commands/generate/*.md ~/.claude/commands/generate/
+```
+
+### Verify Installation
+
+```bash
+# Test generator commands are available
+/generate:agent --help
+/generate:command --help
+
+# List installed components
+ls ~/.claude/agents/
+ls ~/.claude/commands/
+```
+
+### Update Installation
+
+To update to the latest version:
+
+```bash
+cd advanced-claude-code-patterns
+git pull
+./install.sh  # Intelligent update with backup
+```
+
+### What Gets Installed
+
+**Global Installation** (`~/.claude/`):
+- **23 Production Agents**: Architecture, security, testing, documentation, agile roles
+- **19 Commands**: Including `/generate:agent`, `/generate:command`, `/generate:hook`
+- **12 Hook Configurations**: Quality gates, security checks, CI/CD automation
+
+**Project-Specific** (`.claude/` in your projects):
+- Create custom agents with `/generate:agent`
+- Create custom commands with `/generate:command`
+- Create custom hooks with `/generate:hook`
+
+See [commands/generate/README.md](commands/generate/README.md) for detailed generator documentation.
 
 ## 📦 Installing Claude Code
 
