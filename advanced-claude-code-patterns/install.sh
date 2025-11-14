@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Claude Code Advanced Patterns - Intelligent Installer
-# Installs agents, commands, and hooks to ~/.claude/ with smart update detection
+# Installs agents and commands to ~/.claude/ with smart update detection
 
 set -e
 
@@ -130,7 +130,7 @@ install_file() {
     fi
 }
 
-# Install component (agents, commands, or hooks)
+# Install component (agents or commands)
 install_component() {
     local component=$1
     local source_dir="$SCRIPT_DIR/$component"
@@ -188,14 +188,6 @@ verify_installation() {
         print_success "Generator commands: /generate:agent, /generate:command, /generate:hook"
     else
         print_warning "Generator commands not found"
-    fi
-
-    # Check hooks
-    if [ -d "$CLAUDE_DIR/hooks" ] && [ "$(ls -A $CLAUDE_DIR/hooks/*.json 2>/dev/null | wc -l)" -gt 0 ]; then
-        local hook_count=$(ls -1 $CLAUDE_DIR/hooks/*.json 2>/dev/null | wc -l)
-        print_success "Hooks installed: $hook_count"
-    else
-        print_warning "No hooks installed (optional)"
     fi
 
     echo ""
@@ -283,7 +275,7 @@ rollback() {
 
     print_info "Found backup: $latest_backup"
 
-    for component in agents commands hooks; do
+    for component in agents commands; do
         if [ -d "$BACKUP_DIR/$latest_backup/$component" ]; then
             rm -rf "$CLAUDE_DIR/$component"
             cp -r "$BACKUP_DIR/$latest_backup/$component" "$CLAUDE_DIR/$component"
@@ -318,8 +310,7 @@ main() {
             echo ""
             create_backup "agents"
             create_backup "commands"
-            create_backup "hooks"
-            rm -rf "$CLAUDE_DIR/agents" "$CLAUDE_DIR/commands" "$CLAUDE_DIR/hooks"
+            rm -rf "$CLAUDE_DIR/agents" "$CLAUDE_DIR/commands"
             print_success "Uninstalled (backup created)"
             exit 0
             ;;
@@ -359,7 +350,6 @@ main() {
     # Install components
     install_component "agents"
     install_component "commands"
-    install_component "hooks"
 
     # Verify
     if verify_installation; then

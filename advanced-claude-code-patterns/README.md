@@ -303,7 +303,6 @@ Install specific components as needed:
 # Install everything globally (recommended)
 rsync -av agents/ ~/.claude/agents/
 rsync -av commands/ ~/.claude/commands/
-rsync -av hooks/ ~/.claude/hooks/
 
 # Or install selectively
 cp agents/security-reviewer.md ~/.claude/agents/
@@ -336,13 +335,14 @@ git pull
 
 **Global Installation** (`~/.claude/`):
 - **23 Production Agents**: Architecture, security, testing, documentation, agile roles
-- **19 Commands**: Including `/generate:agent`, `/generate:command`, `/generate:hook`
-- **12 Hook Configurations**: Quality gates, security checks, CI/CD automation
+- **19 Commands**: Including `/generate:agent`, `/generate:command`, `/generate:hook` generators
 
 **Project-Specific** (`.claude/` in your projects):
 - Create custom agents with `/generate:agent`
 - Create custom commands with `/generate:command`
 - Create custom hooks with `/generate:hook`
+
+**Note**: Hooks in this repository are project-specific examples and are NOT installed globally. Use `/generate:hook` to create hooks for your projects.
 
 See [commands/generate/README.md](commands/generate/README.md) for detailed generator documentation.
 
