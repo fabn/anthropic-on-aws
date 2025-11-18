@@ -4,7 +4,7 @@ version: v1.0.0
 author: Jawhny Cooke
 last_updated: 2025-08-07
 description: MUST BE USED when starting new projects or planning major changes. This agent specializes exclusively in system architecture design - creating scalable, maintainable designs while evaluating trade-offs between performance, security, and business constraints. Automatically designs architecture for greenfield projects, evaluates refactoring approaches, selects appropriate technologies, and documents architectural decisions with clear rationale.
-model: opus
+model: sonnet
 color: blue
 tools: [Read, Write, Edit, MultiEdit, Grep, Glob, LS, WebSearch]
 ---

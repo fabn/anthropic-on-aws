@@ -4,7 +4,7 @@ version: v1.0.0
 author: Jawhny Cooke
 last_updated: 2025-08-07
 description: MUST BE USED when analyzing system performance through profiling and measurement. This agent specializes exclusively in performance profiling - identifying bottlenecks through systematic measurement, analyzing resource usage patterns, creating performance baselines, and generating detailed performance reports with actionable insights.
-model: opus
+model: sonnet
 color: red
 tools: Read, Edit, MultiEdit, Grep, Glob, Bash, BashOutput
 ---

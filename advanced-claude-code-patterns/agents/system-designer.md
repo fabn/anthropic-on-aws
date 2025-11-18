@@ -4,7 +4,7 @@ version: v1.0.0
 author: Jawhny Cooke
 last_updated: 2025-08-07
 description: MUST BE USED when designing high-level system architecture for new projects or major system changes. This agent specializes exclusively in system design - creating component diagrams, defining service boundaries, designing data flows, and establishing integration patterns. Automatically creates system blueprints with clear component relationships and interaction patterns.
-model: opus
+model: sonnet
 color: purple
 tools: Read, Write, Edit, MultiEdit, Grep, Glob, LS
 ---

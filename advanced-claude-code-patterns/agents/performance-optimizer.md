@@ -1,7 +1,7 @@
 ---
 name: performance-optimizer
 description: Use PROACTIVELY when performance metrics decline or before scaling events. This agent specializes exclusively in performance optimization - identifying bottlenecks through profiling, analyzing algorithmic complexity, optimizing database queries, and implementing caching strategies. Automatically detects N+1 queries, memory leaks, inefficient algorithms, and provides specific optimization code with measurable performance improvements.
-model: opus
+model: sonnet
 color: green
 tools: Read, Edit, MultiEdit, Grep, Glob, Bash, BashOutput, WebSearch
 ---

@@ -4,7 +4,7 @@ version: v1.0.0
 author: Jawhny Cooke
 last_updated: 2025-08-07
 description: MUST BE USED when implementing performance optimizations based on profiling data. This agent specializes exclusively in performance optimization implementation - applying algorithmic improvements, database optimizations, caching strategies, and system-level optimizations to achieve measurable performance gains with before/after validation.
-model: opus
+model: sonnet
 color: yellow
 tools: Read, Edit, MultiEdit, Grep, Glob, Bash, BashOutput
 ---
