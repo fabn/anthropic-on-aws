@@ -16,7 +16,6 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_MODE=""  # "global" or "project"
 PROJECT_PATH=""
-USE_BEDROCK=false
 ENABLE_OPUS=false
 
 # Counters
@@ -44,27 +43,22 @@ show_usage() {
     echo "  --project <path>      Install to specific project at <path>/.claude/"
     echo ""
     echo "Options:"
-    echo "  --bedrock             Use AWS Bedrock model IDs (EU regions)"
-    echo "  --enable-opus         Enable Opus model (default: false, uses Sonnet 4.5 instead)"
+    echo "  --enable-opus         Enable Opus model (default: false, uses Sonnet instead)"
     echo "  --help, -h            Show this help message"
     echo ""
     echo "Examples:"
     echo ""
-    echo "  # Install globally with Anthropic API"
+    echo "  # Install globally (Opus agents will use Sonnet)"
     echo "  $0 --global"
     echo ""
-    echo "  # Install globally with Bedrock support (EU regions)"
-    echo "  $0 --global --bedrock"
-    echo ""
-    echo "  # Install to current project with Anthropic API"
+    echo "  # Install to current project (Opus agents will use Sonnet)"
     echo "  $0 --project ."
     echo ""
-    echo "  # Install to specific project with Bedrock"
-    echo "  $0 --project /path/to/project --bedrock"
+    echo "  # Install globally with Opus enabled (higher cost, maximum performance)"
+    echo "  $0 --global --enable-opus"
     echo ""
-    echo "  # Install with Bedrock + enable Opus (higher cost, maximum performance)"
-    echo "  $0 --global --bedrock --enable-opus"
-    echo "  $0 --project . --bedrock --enable-opus"
+    echo "  # Install to project with Opus enabled"
+    echo "  $0 --project . --enable-opus"
     echo ""
     echo "💡 Note: Configure model IDs in your settings.json."
     echo "   See README.md for detailed configuration examples."
@@ -184,8 +178,7 @@ show_summary() {
     echo ""
     echo -e "  ${GREEN}Mode:${NC}       $([ "$INSTALL_MODE" = "global" ] && echo "Global installation" || echo "Project-specific installation")"
     echo -e "  ${GREEN}Location:${NC}   $target_dir"
-    echo -e "  ${GREEN}Bedrock:${NC}    $([ "$USE_BEDROCK" = true ] && echo "Enabled (EU regions)" || echo "Disabled (Anthropic API)")"
-    echo -e "  ${GREEN}Opus:${NC}       $([ "$ENABLE_OPUS" = true ] && echo "Enabled" || echo "Disabled (using Sonnet 4.5)")"
+    echo -e "  ${GREEN}Opus:${NC}       $([ "$ENABLE_OPUS" = true ] && echo "Enabled" || echo "Disabled (using Sonnet)")"
     echo ""
     echo -e "  ${GREEN}Installed:${NC}  $INSTALLED_COUNT new files"
     if [ $UPDATED_COUNT -gt 0 ]; then
@@ -231,10 +224,6 @@ main() {
                 PROJECT_PATH="$2"
                 shift 2
                 ;;
-            --bedrock)
-                USE_BEDROCK=true
-                shift
-                ;;
             --enable-opus)
                 ENABLE_OPUS=true
                 shift
@@ -278,8 +267,7 @@ main() {
 
     print_info "Installation mode: $([ "$INSTALL_MODE" = "global" ] && echo "Global" || echo "Project-specific")"
     print_info "Target directory: $TARGET_DIR"
-    print_info "Bedrock mode: $([ "$USE_BEDROCK" = true ] && echo "Enabled" || echo "Disabled")"
-    print_info "Opus model: $([ "$ENABLE_OPUS" = true ] && echo "Enabled" || echo "Disabled (using Sonnet 4.5)")"
+    print_info "Opus model: $([ "$ENABLE_OPUS" = true ] && echo "Enabled" || echo "Disabled (using Sonnet)")"
     echo ""
 
     # Create target directory

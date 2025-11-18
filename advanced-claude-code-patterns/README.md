@@ -273,24 +273,20 @@ Make sure Claude Code is installed first (see [Installing Claude Code](#-install
 
 ### Option 1: Intelligent Installer (Recommended)
 
-The intelligent installer supports both global and project-specific installation with AWS Bedrock and pricing optimization:
+The intelligent installer supports both global and project-specific installation with pricing optimization:
 
 ```bash
 # Install globally (available in all projects)
 ./install.sh --global
 
-# Install globally with AWS Bedrock (EU regions)
-./install.sh --global --bedrock
-
 # Install to current project
 ./install.sh --project .
 
-# Install to specific project with AWS Bedrock
-./install.sh --project /path/to/project --bedrock
+# Install globally with Opus enabled (higher cost, maximum performance)
+./install.sh --global --enable-opus
 
-# Install with Bedrock + enable Opus (higher cost, maximum performance)
-./install.sh --global --bedrock --enable-opus
-./install.sh --project . --bedrock --enable-opus
+# Install to project with Opus enabled
+./install.sh --project . --enable-opus
 ```
 
 **What it does:**
@@ -355,13 +351,13 @@ To update to the latest version:
 cd advanced-claude-code-patterns
 git pull
 
-# Update global installation (maintains same configuration)
-./install.sh --global --bedrock              # If using Bedrock
-./install.sh --global                        # If using Anthropic API
+# Update global installation
+./install.sh --global                        # Without Opus
+./install.sh --global --enable-opus          # With Opus enabled
 
 # Or update specific project installation
-./install.sh --project /path/to/project --bedrock   # If using Bedrock
-./install.sh --project /path/to/project              # If using Anthropic API
+./install.sh --project /path/to/project              # Without Opus
+./install.sh --project /path/to/project --enable-opus   # With Opus enabled
 ```
 
 ### What Gets Installed
@@ -375,13 +371,13 @@ git pull
 **Project Installation** (`<project-path>/.claude/`):
 - Same agents and commands as global installation
 - Project-specific configuration
-- Each project can use different settings (Bedrock vs API, Opus enabled/disabled)
+- Each project can use different settings (Opus enabled/disabled)
 - Ideal for team projects with specific requirements
 
 **All installations include:**
-- Agents automatically configured for your chosen platform (Anthropic API or AWS Bedrock)
-- Model IDs optimized for pricing by default (Opus → Sonnet 4.5)
+- Agents with pricing optimization by default (Opus → Sonnet)
 - Generator commands to create custom agents, commands, and hooks
+- Use `--enable-opus` flag to preserve Opus model for maximum performance
 
 **Note**: Global and project installations can coexist. Project-specific agents take precedence over global ones.
 
