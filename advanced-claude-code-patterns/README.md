@@ -273,48 +273,45 @@ Make sure Claude Code is installed first (see [Installing Claude Code](#-install
 
 ### Option 1: Intelligent Installer (Recommended)
 
-The intelligent installer installs agents and commands to a specific project with support for AWS Bedrock and pricing optimization:
+The intelligent installer supports both global and project-specific installation with AWS Bedrock and pricing optimization:
 
 ```bash
-# Install to current project with Anthropic API
-./install.sh .
+# Install globally (available in all projects)
+./install.sh --global
 
-# Install to specific project with AWS Bedrock (EU regions)
-./install.sh /path/to/project --bedrock
+# Install globally with AWS Bedrock (EU regions)
+./install.sh --global --bedrock
+
+# Install to current project
+./install.sh --project .
+
+# Install to specific project with AWS Bedrock
+./install.sh --project /path/to/project --bedrock
 
 # Install with Bedrock + enable Opus (higher cost, maximum performance)
-./install.sh . --bedrock --enable-opus
+./install.sh --global --bedrock --enable-opus
+./install.sh --project . --bedrock --enable-opus
 ```
 
 **What it does:**
-- ✅ Installs to project-specific `.claude/` directory
-- ✅ Automatically transforms model IDs for AWS Bedrock
-- ✅ Pricing optimization: disables Opus by default (uses Sonnet 4.5)
+- ✅ Supports both global (`~/.claude/`) and project-specific (`.claude/`) installation
+- ✅ Installs agents and commands to your target directory
+- ✅ Pricing optimization: replaces `model: opus` with `model: sonnet` in agents by default (use `--enable-opus` to keep opus)
 - ✅ Updates existing installations intelligently
 - ✅ Verifies installation integrity
 - ✅ Never modifies original repository files
 
 **Options:**
 ```bash
-./install.sh <project-path>                    # Install with Anthropic API
-./install.sh <project-path> --bedrock          # Use AWS Bedrock model IDs (EU)
-./install.sh <project-path> --enable-opus      # Enable Opus (default: false)
-./install.sh --help                            # Show all options and examples
+./install.sh --global [OPTIONS]                # Install globally to ~/.claude/
+./install.sh --project <path> [OPTIONS]        # Install to project <path>/.claude/
+  --enable-opus                                # Keep opus model (default: replace with sonnet)
+  --help                                       # Show all options and examples
 ```
 
-**Model Mappings:**
+**💡 Pricing Optimization:** By default, all `model: opus` entries in agents are replaced with `model: sonnet` to reduce costs by ~70%. Use `--enable-opus` only when maximum performance is required.
 
-Anthropic API (default):
-- `sonnet` → `sonnet`
-- `opus` → `opus` (or `sonnet` if --enable-opus=false)
-- `haiku` → `haiku`
-
-AWS Bedrock (--bedrock):
-- `sonnet` → `anthropic.claude-sonnet-4-5-20250929-v1:0`
-- `opus` → `anthropic.claude-opus-4-1-20250805-v1:0` (or sonnet-4-5 if --enable-opus=false)
-- `haiku` → `anthropic.claude-haiku-4-5-20251001-v1:0`
-
-**💡 Pricing Tip:** By default, Opus agents use Sonnet 4.5 to reduce costs by ~70%. Use `--enable-opus` only when maximum performance is required.
+**💡 Model Configuration:** After installation, configure model IDs in your `settings.json` (see "Configuring Models for AWS Bedrock" section below).
 
 ### Option 2: Manual Install
 
@@ -332,7 +329,7 @@ cp agents/security-reviewer.md .claude/agents/
 cp commands/generate/*.md .claude/commands/generate/
 ```
 
-**Note:** Manual installation does NOT transform model IDs for Bedrock or optimize pricing. Use the intelligent installer for these features.
+**Note:** After manual installation, configure model IDs in your `settings.json` (see "Configuring Models for AWS Bedrock" section below).
 
 ### Verify Installation
 
@@ -352,31 +349,41 @@ grep "^model:" .claude/agents/architect.md
 
 ### Update Installation
 
-To update to the latest version in your project:
+To update to the latest version:
 
 ```bash
 cd advanced-claude-code-patterns
 git pull
 
-# Update your project (maintains same configuration)
-./install.sh /path/to/your/project --bedrock  # If using Bedrock
-./install.sh /path/to/your/project             # If using Anthropic API
+# Update global installation (maintains same configuration)
+./install.sh --global --bedrock              # If using Bedrock
+./install.sh --global                        # If using Anthropic API
+
+# Or update specific project installation
+./install.sh --project /path/to/project --bedrock   # If using Bedrock
+./install.sh --project /path/to/project              # If using Anthropic API
 ```
 
 ### What Gets Installed
 
-**Project Installation** (`<project-path>/.claude/`):
+**Global Installation** (`~/.claude/`):
 - **25 Production Agents**: Architecture, security, testing, documentation, agile roles, performance
 - **22 Commands**: Including `/generate:agent`, `/generate:command`, `/generate:hook` generators
-- All agents automatically configured for your chosen platform (Anthropic API or AWS Bedrock)
+- Available in **all projects** on your system
+- Ideal for personal development workflow
+
+**Project Installation** (`<project-path>/.claude/`):
+- Same agents and commands as global installation
+- Project-specific configuration
+- Each project can use different settings (Bedrock vs API, Opus enabled/disabled)
+- Ideal for team projects with specific requirements
+
+**All installations include:**
+- Agents automatically configured for your chosen platform (Anthropic API or AWS Bedrock)
 - Model IDs optimized for pricing by default (Opus → Sonnet 4.5)
+- Generator commands to create custom agents, commands, and hooks
 
-**Additional Capabilities** (using installed generators):
-- Create custom agents with `/generate:agent`
-- Create custom commands with `/generate:command`
-- Create custom hooks with `/generate:hook`
-
-**Note**: Installation is project-specific. Each project can have different configurations (Bedrock vs API, Opus enabled/disabled).
+**Note**: Global and project installations can coexist. Project-specific agents take precedence over global ones.
 
 See [commands/generate/README.md](commands/generate/README.md) for detailed generator documentation.
 
@@ -421,6 +428,128 @@ claude --version
 ```
 
 For more details on credential management and configuration, see the [official Claude Code documentation](https://docs.anthropic.com/en/docs/claude-code).
+
+## 🔧 Configuring Models for AWS Bedrock
+
+After installing Claude Code and the advanced patterns, configure your `settings.json` to use AWS Bedrock models. The configuration maps the short model names (haiku, sonnet, opus) to specific Bedrock model IDs in your region.
+
+### Configuration Location
+
+The `settings.json` file can be placed:
+- **Globally**: `~/.claude/settings.json` (applies to all projects)
+- **Per-project**: `<project-path>/.claude/settings.json` (overrides global settings for that project)
+
+### Example Configuration for EU Region
+
+```json
+{
+  "env": {
+    "CLAUDE_CODE_USE_BEDROCK": "1",
+    "AWS_REGION": "eu-north-1",
+    "BEDROCK_SONNET_MODEL_ID": "eu.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "BEDROCK_HAIKU_MODEL_ID": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "BEDROCK_OPUS_MODEL_ID": "eu.anthropic.claude-opus-4-1-20250805-v1:0",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "eu.anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "eu.anthropic.claude-opus-4-1-20250805-v1:0"
+  }
+}
+```
+
+### Configuration Variables Explained
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `CLAUDE_CODE_USE_BEDROCK` | Enable Bedrock mode | `"1"` |
+| `AWS_REGION` | AWS region for Bedrock | `"eu-north-1"`, `"us-east-1"` |
+| `BEDROCK_SONNET_MODEL_ID` | Bedrock model ID for Sonnet | `"eu.anthropic.claude-sonnet-4-5-20250929-v1:0"` |
+| `BEDROCK_HAIKU_MODEL_ID` | Bedrock model ID for Haiku | `"eu.anthropic.claude-haiku-4-5-20251001-v1:0"` |
+| `BEDROCK_OPUS_MODEL_ID` | Bedrock model ID for Opus | `"eu.anthropic.claude-opus-4-1-20250805-v1:0"` |
+| `ANTHROPIC_DEFAULT_SONNET_MODEL` | Default Sonnet model | Same as `BEDROCK_SONNET_MODEL_ID` |
+| `ANTHROPIC_DEFAULT_HAIKU_MODEL` | Default Haiku model | Same as `BEDROCK_HAIKU_MODEL_ID` |
+| `ANTHROPIC_DEFAULT_OPUS_MODEL` | Default Opus model | Same as `BEDROCK_OPUS_MODEL_ID` |
+
+### Model ID Format by Region
+
+The model ID format varies by region:
+
+**EU Regions** (eu-north-1, eu-central-1):
+```
+eu.anthropic.claude-{model}-{version}-v1:0
+```
+
+**US Regions** (us-east-1, us-west-2):
+```
+anthropic.claude-{model}-{version}-v1:0
+```
+
+### Regional Configuration Examples
+
+**US East (us-east-1):**
+```json
+{
+  "env": {
+    "CLAUDE_CODE_USE_BEDROCK": "1",
+    "AWS_REGION": "us-east-1",
+    "BEDROCK_SONNET_MODEL_ID": "anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "BEDROCK_HAIKU_MODEL_ID": "anthropic.claude-haiku-4-5-20251001-v1:0",
+    "BEDROCK_OPUS_MODEL_ID": "anthropic.claude-opus-4-1-20250805-v1:0",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "anthropic.claude-haiku-4-5-20251001-v1:0",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "anthropic.claude-opus-4-1-20250805-v1:0"
+  }
+}
+```
+
+**Asia Pacific (ap-southeast-1):**
+```json
+{
+  "env": {
+    "CLAUDE_CODE_USE_BEDROCK": "1",
+    "AWS_REGION": "ap-southeast-1",
+    "BEDROCK_SONNET_MODEL_ID": "anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "BEDROCK_HAIKU_MODEL_ID": "anthropic.claude-haiku-4-5-20251001-v1:0",
+    "BEDROCK_OPUS_MODEL_ID": "anthropic.claude-opus-4-1-20250805-v1:0",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "anthropic.claude-sonnet-4-5-20250929-v1:0",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "anthropic.claude-haiku-4-5-20251001-v1:0",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "anthropic.claude-opus-4-1-20250805-v1:0"
+  }
+}
+```
+
+### How It Works
+
+1. **Short Names in Agents**: Agents use short names (`model: sonnet`, `model: opus`, `model: haiku`)
+2. **Environment Variables Map**: Claude Code reads the environment variables and maps short names to full Bedrock model IDs
+3. **Regional Support**: Different regions use different ID formats (EU regions prefix with `eu.`)
+
+### Verifying Configuration
+
+After creating your `settings.json`:
+
+```bash
+# Test with a simple prompt
+claude "Hello, which model are you using?"
+
+# Check if Bedrock is configured correctly
+cat ~/.claude/settings.json  # or .claude/settings.json for project-specific
+
+# Verify environment variables are loaded
+claude --help  # Should work without errors
+```
+
+### Troubleshooting
+
+**Issue**: Models not found or authentication errors
+- **Solution**: Verify your AWS credentials are configured (`aws configure`)
+- Check that the model IDs match your region's format
+- Ensure `CLAUDE_CODE_USE_BEDROCK="1"` is set
+
+**Issue**: Wrong model being used
+- **Solution**: Check that both `BEDROCK_*_MODEL_ID` and `ANTHROPIC_DEFAULT_*_MODEL` variables are set to the same value
+
+**Issue**: Permission denied errors
+- **Solution**: Verify your IAM role/user has permissions to invoke Bedrock models in your region
 
 ## 💰 Model Selection Strategy
 

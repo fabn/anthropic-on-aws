@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# Claude Code Advanced Patterns - Project-Based Installer
-# Installs agents and commands to a specific project with Bedrock support
+# Claude Code Advanced Patterns - Flexible Installer
+# Installs agents and commands globally or to a specific project with Bedrock support
 
 set -e
 
@@ -14,6 +14,7 @@ NC='\033[0m'
 
 # Configuration
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INSTALL_MODE=""  # "global" or "project"
 PROJECT_PATH=""
 USE_BEDROCK=false
 ENABLE_OPUS=false
@@ -22,17 +23,10 @@ ENABLE_OPUS=false
 INSTALLED_COUNT=0
 UPDATED_COUNT=0
 
-# Model mappings
-declare -A BEDROCK_MODEL_MAP=(
-    ["sonnet"]="anthropic.claude-sonnet-4-5-20250929-v1:0"
-    ["opus"]="anthropic.claude-opus-4-1-20250805-v1:0"
-    ["haiku"]="anthropic.claude-haiku-4-5-20251001-v1:0"
-)
-
 # Functions
 print_header() {
     echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-    echo -e "${BLUE}  Claude Code Advanced Patterns - Project Installer${NC}"
+    echo -e "${BLUE}  Claude Code Advanced Patterns - Installer${NC}"
     echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
     echo ""
 }
@@ -43,83 +37,56 @@ print_warning() { echo -e "${YELLOW}⚠${NC} $1"; }
 print_info() { echo -e "${BLUE}ℹ${NC} $1"; }
 
 show_usage() {
-    echo "Usage: $0 <project-path> [OPTIONS]"
+    echo "Usage: $0 [--global | --project <path>] [OPTIONS]"
     echo ""
-    echo "Arguments:"
-    echo "  <project-path>     Path to project (will install to <path>/.claude/)"
+    echo "Installation Mode (required, mutually exclusive):"
+    echo "  --global              Install globally to ~/.claude/"
+    echo "  --project <path>      Install to specific project at <path>/.claude/"
     echo ""
     echo "Options:"
-    echo "  --bedrock          Use AWS Bedrock model IDs (EU regions)"
-    echo "  --enable-opus      Enable Opus model (default: false, uses Sonnet 4.5 instead)"
-    echo "  --help, -h         Show this help message"
+    echo "  --bedrock             Use AWS Bedrock model IDs (EU regions)"
+    echo "  --enable-opus         Enable Opus model (default: false, uses Sonnet 4.5 instead)"
+    echo "  --help, -h            Show this help message"
     echo ""
     echo "Examples:"
-    echo "  # Install to current project (Anthropic API)"
-    echo "  $0 ."
     echo ""
-    echo "  # Install with Bedrock support (EU regions)"
-    echo "  $0 /path/to/project --bedrock"
+    echo "  # Install globally with Anthropic API"
+    echo "  $0 --global"
     echo ""
-    echo "  # Install with Bedrock + enable Opus (higher cost)"
-    echo "  $0 . --bedrock --enable-opus"
+    echo "  # Install globally with Bedrock support (EU regions)"
+    echo "  $0 --global --bedrock"
     echo ""
-    echo "Model Mappings:"
-    echo "  Anthropic API:"
-    echo "    sonnet → sonnet"
-    echo "    opus   → opus (or sonnet if --enable-opus=false)"
-    echo "    haiku  → haiku"
+    echo "  # Install to current project with Anthropic API"
+    echo "  $0 --project ."
     echo ""
-    echo "  AWS Bedrock (--bedrock):"
-    echo "    sonnet → anthropic.claude-sonnet-4-5-20250929-v1:0"
-    echo "    opus   → anthropic.claude-opus-4-1-20250805-v1:0"
-    echo "             (or sonnet-4-5 if --enable-opus=false)"
-    echo "    haiku  → anthropic.claude-haiku-4-5-20251001-v1:0"
+    echo "  # Install to specific project with Bedrock"
+    echo "  $0 --project /path/to/project --bedrock"
+    echo ""
+    echo "  # Install with Bedrock + enable Opus (higher cost, maximum performance)"
+    echo "  $0 --global --bedrock --enable-opus"
+    echo "  $0 --project . --bedrock --enable-opus"
+    echo ""
+    echo "💡 Note: Configure model IDs in your settings.json."
+    echo "   See README.md for detailed configuration examples."
+    echo ""
+    echo "💡 Pricing Tip: By default, Opus agents use Sonnet for ~70% cost reduction."
+    echo "   Use --enable-opus only when maximum performance is required."
     echo ""
 }
 
-# Transform model ID in file content
-transform_model_id() {
+# Transform model in agent file content (opus -> sonnet when ENABLE_OPUS=false)
+transform_agent_model() {
     local content="$1"
-    local model_line=""
 
-    # Extract model line if exists
-    if echo "$content" | grep -q "^model:"; then
-        model_line=$(echo "$content" | grep "^model:" | head -1)
-        local current_model=$(echo "$model_line" | sed 's/model: *//' | tr -d ' ')
-        local new_model="$current_model"
-
-        if [ "$USE_BEDROCK" = true ]; then
-            # Map to Bedrock IDs
-            case "$current_model" in
-                sonnet)
-                    new_model="${BEDROCK_MODEL_MAP[sonnet]}"
-                    ;;
-                opus)
-                    if [ "$ENABLE_OPUS" = true ]; then
-                        new_model="${BEDROCK_MODEL_MAP[opus]}"
-                    else
-                        new_model="${BEDROCK_MODEL_MAP[sonnet]}"
-                    fi
-                    ;;
-                haiku)
-                    new_model="${BEDROCK_MODEL_MAP[haiku]}"
-                    ;;
-            esac
-        else
-            # Anthropic API - only handle opus substitution
-            if [ "$current_model" = "opus" ] && [ "$ENABLE_OPUS" = false ]; then
-                new_model="sonnet"
-            fi
-        fi
-
-        # Replace model line in content
-        content=$(echo "$content" | sed "s|^model:.*|model: $new_model|")
+    # Only transform if ENABLE_OPUS is false and it's an agent file with model: opus
+    if [ "$ENABLE_OPUS" = false ] && echo "$content" | grep -q "^model: opus"; then
+        content=$(echo "$content" | sed 's/^model: opus/model: sonnet/')
     fi
 
     echo "$content"
 }
 
-# Install single file with model transformation
+# Install single file
 install_file() {
     local source="$1"
     local target="$2"
@@ -127,16 +94,15 @@ install_file() {
 
     mkdir -p "$(dirname "$target")"
 
-    # Read file content
-    local content=$(cat "$source")
-
-    # Transform model IDs if it's an agent file
+    # Read and potentially transform content for agent files
     if [[ "$source" == */agents/*.md ]]; then
-        content=$(transform_model_id "$content")
+        local content=$(cat "$source")
+        content=$(transform_agent_model "$content")
+        echo "$content" > "$target"
+    else
+        # Copy non-agent files directly
+        cp "$source" "$target"
     fi
-
-    # Write to target
-    echo "$content" > "$target"
 
     if [ ! -f "$target.original" ]; then
         print_success "Installed: $relative_path"
@@ -150,8 +116,9 @@ install_file() {
 # Install component (agents or commands)
 install_component() {
     local component="$1"
+    local target_base_dir="$2"
     local source_dir="$SCRIPT_DIR/$component"
-    local target_dir="$PROJECT_PATH/.claude/$component"
+    local target_dir="$target_base_dir/$component"
 
     if [ ! -d "$source_dir" ]; then
         print_warning "Directory not found: $component"
@@ -172,7 +139,7 @@ install_component() {
 
 # Verify installation
 verify_installation() {
-    local target_dir="$PROJECT_PATH/.claude"
+    local target_dir="$1"
 
     print_info "Verifying installation..."
     echo ""
@@ -208,12 +175,15 @@ verify_installation() {
 
 # Show summary
 show_summary() {
+    local target_dir="$1"
+
     echo ""
     echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
     echo -e "${BLUE}  Installation Summary${NC}"
     echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
     echo ""
-    echo -e "  ${GREEN}Project:${NC}    $PROJECT_PATH/.claude/"
+    echo -e "  ${GREEN}Mode:${NC}       $([ "$INSTALL_MODE" = "global" ] && echo "Global installation" || echo "Project-specific installation")"
+    echo -e "  ${GREEN}Location:${NC}   $target_dir"
     echo -e "  ${GREEN}Bedrock:${NC}    $([ "$USE_BEDROCK" = true ] && echo "Enabled (EU regions)" || echo "Disabled (Anthropic API)")"
     echo -e "  ${GREEN}Opus:${NC}       $([ "$ENABLE_OPUS" = true ] && echo "Enabled" || echo "Disabled (using Sonnet 4.5)")"
     echo ""
@@ -233,6 +203,34 @@ main() {
                 show_usage
                 exit 0
                 ;;
+            --global)
+                if [ -n "$INSTALL_MODE" ]; then
+                    print_error "Cannot specify both --global and --project"
+                    echo ""
+                    show_usage
+                    exit 1
+                fi
+                INSTALL_MODE="global"
+                PROJECT_PATH="$HOME/.claude"
+                shift
+                ;;
+            --project)
+                if [ -n "$INSTALL_MODE" ]; then
+                    print_error "Cannot specify both --global and --project"
+                    echo ""
+                    show_usage
+                    exit 1
+                fi
+                if [ -z "$2" ] || [[ "$2" == --* ]]; then
+                    print_error "--project requires a path argument"
+                    echo ""
+                    show_usage
+                    exit 1
+                fi
+                INSTALL_MODE="project"
+                PROJECT_PATH="$2"
+                shift 2
+                ;;
             --bedrock)
                 USE_BEDROCK=true
                 shift
@@ -248,61 +246,69 @@ main() {
                 exit 1
                 ;;
             *)
-                if [ -z "$PROJECT_PATH" ]; then
-                    PROJECT_PATH="$1"
-                else
-                    print_error "Multiple project paths specified"
-                    echo ""
-                    show_usage
-                    exit 1
-                fi
-                shift
+                print_error "Unexpected argument: $1"
+                echo ""
+                show_usage
+                exit 1
                 ;;
         esac
     done
 
-    # Validate project path
-    if [ -z "$PROJECT_PATH" ]; then
-        print_error "Project path is required"
+    # Validate installation mode
+    if [ -z "$INSTALL_MODE" ]; then
+        print_error "Installation mode is required (--global or --project <path>)"
         echo ""
         show_usage
         exit 1
     fi
 
-    # Convert to absolute path
-    PROJECT_PATH=$(cd "$PROJECT_PATH" && pwd)
-
-    if [ ! -d "$PROJECT_PATH" ]; then
-        print_error "Project path does not exist: $PROJECT_PATH"
-        exit 1
+    # Convert to absolute path and validate
+    if [ "$INSTALL_MODE" = "project" ]; then
+        PROJECT_PATH=$(cd "$PROJECT_PATH" && pwd)
+        if [ ! -d "$PROJECT_PATH" ]; then
+            print_error "Project path does not exist: $PROJECT_PATH"
+            exit 1
+        fi
+        TARGET_DIR="$PROJECT_PATH/.claude"
+    else
+        TARGET_DIR="$PROJECT_PATH"
     fi
 
     print_header
 
-    print_info "Project path: $PROJECT_PATH"
+    print_info "Installation mode: $([ "$INSTALL_MODE" = "global" ] && echo "Global" || echo "Project-specific")"
+    print_info "Target directory: $TARGET_DIR"
     print_info "Bedrock mode: $([ "$USE_BEDROCK" = true ] && echo "Enabled" || echo "Disabled")"
     print_info "Opus model: $([ "$ENABLE_OPUS" = true ] && echo "Enabled" || echo "Disabled (using Sonnet 4.5)")"
     echo ""
 
-    # Create .claude directory
-    mkdir -p "$PROJECT_PATH/.claude"
+    # Create target directory
+    mkdir -p "$TARGET_DIR"
 
     # Install components
-    install_component "agents"
-    install_component "commands"
+    install_component "agents" "$TARGET_DIR"
+    install_component "commands" "$TARGET_DIR"
 
     # Verify
-    if verify_installation; then
-        show_summary
+    if verify_installation "$TARGET_DIR"; then
+        show_summary "$TARGET_DIR"
         echo -e "${GREEN}Installation completed successfully!${NC}"
         echo ""
-        echo "Next steps:"
-        echo "  cd $PROJECT_PATH"
-        echo "  claude @security-reviewer"
-        echo "  claude /docs:docs-create \"your topic\""
+
+        if [ "$INSTALL_MODE" = "project" ]; then
+            echo "Next steps:"
+            echo "  cd $PROJECT_PATH"
+            echo "  claude @security-reviewer"
+            echo "  claude /docs:docs-create \"your topic\""
+        else
+            echo "Next steps:"
+            echo "  cd your-project"
+            echo "  claude @security-reviewer"
+            echo "  claude /docs:docs-create \"your topic\""
+        fi
         echo ""
     else
-        show_summary
+        show_summary "$TARGET_DIR"
         print_error "Installation completed with warnings"
         exit 1
     fi
