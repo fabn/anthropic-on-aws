@@ -273,76 +273,110 @@ Make sure Claude Code is installed first (see [Installing Claude Code](#-install
 
 ### Option 1: Intelligent Installer (Recommended)
 
-The intelligent installer automatically detects existing installations, creates backups, and updates only changed files:
+The intelligent installer installs agents and commands to a specific project with support for AWS Bedrock and pricing optimization:
 
 ```bash
-# From the repository root
-./install.sh
+# Install to current project with Anthropic API
+./install.sh .
+
+# Install to specific project with AWS Bedrock (EU regions)
+./install.sh /path/to/project --bedrock
+
+# Install with Bedrock + enable Opus (higher cost, maximum performance)
+./install.sh . --bedrock --enable-opus
 ```
 
 **What it does:**
-- ✅ Detects existing installations
-- ✅ Creates automatic backups to `~/.claude/backups/`
-- ✅ Updates only modified files (incremental)
+- ✅ Installs to project-specific `.claude/` directory
+- ✅ Automatically transforms model IDs for AWS Bedrock
+- ✅ Pricing optimization: disables Opus by default (uses Sonnet 4.5)
+- ✅ Updates existing installations intelligently
 - ✅ Verifies installation integrity
-- ✅ Shows usage examples
+- ✅ Never modifies original repository files
 
 **Options:**
 ```bash
-./install.sh              # Install or update intelligently
-./install.sh --rollback   # Restore from latest backup
-./install.sh --uninstall  # Remove (creates backup)
-./install.sh --help       # Show all options
+./install.sh <project-path>                    # Install with Anthropic API
+./install.sh <project-path> --bedrock          # Use AWS Bedrock model IDs (EU)
+./install.sh <project-path> --enable-opus      # Enable Opus (default: false)
+./install.sh --help                            # Show all options and examples
 ```
+
+**Model Mappings:**
+
+Anthropic API (default):
+- `sonnet` → `sonnet`
+- `opus` → `opus` (or `sonnet` if --enable-opus=false)
+- `haiku` → `haiku`
+
+AWS Bedrock (--bedrock):
+- `sonnet` → `anthropic.claude-sonnet-4-5-20250929-v1:0`
+- `opus` → `anthropic.claude-opus-4-1-20250805-v1:0` (or sonnet-4-5 if --enable-opus=false)
+- `haiku` → `anthropic.claude-haiku-4-5-20251001-v1:0`
+
+**💡 Pricing Tip:** By default, Opus agents use Sonnet 4.5 to reduce costs by ~70%. Use `--enable-opus` only when maximum performance is required.
 
 ### Option 2: Manual Install
 
-Install specific components as needed:
+Install specific components to your project manually:
 
 ```bash
-# Install everything globally (recommended)
-rsync -av agents/ ~/.claude/agents/
-rsync -av commands/ ~/.claude/commands/
+# Install to current project
+mkdir -p .claude/agents .claude/commands
+rsync -av agents/ .claude/agents/
+rsync -av commands/ .claude/commands/
 
 # Or install selectively
-cp agents/security-reviewer.md ~/.claude/agents/
-cp commands/generate/*.md ~/.claude/commands/generate/
+mkdir -p .claude/agents .claude/commands/generate
+cp agents/security-reviewer.md .claude/agents/
+cp commands/generate/*.md .claude/commands/generate/
 ```
+
+**Note:** Manual installation does NOT transform model IDs for Bedrock or optimize pricing. Use the intelligent installer for these features.
 
 ### Verify Installation
 
 ```bash
-# Test generator commands are available
-/generate:agent --help
-/generate:command --help
+# Navigate to your project
+cd /path/to/your/project
 
-# List installed components
-ls ~/.claude/agents/
-ls ~/.claude/commands/
+# Test that agents are available
+ls .claude/agents/
+
+# Test generator commands are available
+ls .claude/commands/generate/
+
+# Verify model IDs (if using Bedrock)
+grep "^model:" .claude/agents/architect.md
 ```
 
 ### Update Installation
 
-To update to the latest version:
+To update to the latest version in your project:
 
 ```bash
 cd advanced-claude-code-patterns
 git pull
-./install.sh  # Intelligent update with backup
+
+# Update your project (maintains same configuration)
+./install.sh /path/to/your/project --bedrock  # If using Bedrock
+./install.sh /path/to/your/project             # If using Anthropic API
 ```
 
 ### What Gets Installed
 
-**Global Installation** (`~/.claude/`):
-- **23 Production Agents**: Architecture, security, testing, documentation, agile roles
-- **19 Commands**: Including `/generate:agent`, `/generate:command`, `/generate:hook` generators
+**Project Installation** (`<project-path>/.claude/`):
+- **25 Production Agents**: Architecture, security, testing, documentation, agile roles, performance
+- **22 Commands**: Including `/generate:agent`, `/generate:command`, `/generate:hook` generators
+- All agents automatically configured for your chosen platform (Anthropic API or AWS Bedrock)
+- Model IDs optimized for pricing by default (Opus → Sonnet 4.5)
 
-**Project-Specific** (`.claude/` in your projects):
+**Additional Capabilities** (using installed generators):
 - Create custom agents with `/generate:agent`
 - Create custom commands with `/generate:command`
 - Create custom hooks with `/generate:hook`
 
-**Note**: Hooks in this repository are project-specific examples and are NOT installed globally. Use `/generate:hook` to create hooks for your projects.
+**Note**: Installation is project-specific. Each project can have different configurations (Bedrock vs API, Opus enabled/disabled).
 
 See [commands/generate/README.md](commands/generate/README.md) for detailed generator documentation.
 
